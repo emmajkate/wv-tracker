@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WV Primary Tracker · 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #09090b;
+    --panel: #18181b;
+    --panel-2: #0f0f12;
+    --border: #27272a;
+    --border-soft: #1f1f23;
+    --text: #fafafa;
+    --text-dim: #a1a1aa;
+    --text-faint: #71717a;
+    --emerald: #10b981;
+    --emerald-glow: rgba(16,185,129,.35);
+    --rose: #f43f5e;
+    --rose-glow: rgba(244,63,94,.35);
+    --amber: #f59e0b;
+    --sky: #38bdf8;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font-family:'Inter',system-ui,sans-serif; }
+  body { min-height:100vh; }
+
+  .mono { font-family:'JetBrains Mono', monospace; }
+  .display { font-family:'Bebas Neue', sans-serif; letter-spacing:.02em; }
+
+  .gridbg {
+    background-image:
+      linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  header {
+    position:sticky; top:0; z-index:20;
+    background: rgba(9,9,11,.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 18px 24px; }
+
+  .live-dot {
+    width:10px; height:10px; border-radius:999px;
+    background:var(--rose); box-shadow: 0 0 12px var(--rose-glow);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:.45; transform:scale(.85); }
+  }
+
+  .h-top { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; }
+  h1 { margin:6px 0 4px; font-size: clamp(36px, 5vw, 56px); line-height:.95; }
+  .sub { color:var(--text-dim); font-size:13px; }
+  .clock { font-family:'JetBrains Mono', monospace; font-size:28px; text-align:right; }
+  .clock-sub { font-size:11px; color:var(--text-faint); text-align:right; }
+
+  .tally { display:grid; grid-template-columns: repeat(6, 1fr); gap:8px; margin-top:16px; }
+  @media (max-width:720px) { .tally { grid-template-columns: repeat(3, 1fr); } }
+
+  .chip {
+    border:1px solid; border-radius:6px; padding:9px 12px;
+    display:flex; flex-direction:column; gap:2px;
+  }
+  .chip .lab { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.18em; text-transform:uppercase; opacity:.8; }
+  .chip .num { font-family:'Bebas Neue', sans-serif; font-size:34px; line-height:1; }
+  .chip.emerald { border-color: rgba(16,185,129,.4); background: rgba(16,185,129,.1); color:#6ee7b7; }
+  .chip.emerald-dim { border-color: rgba(16,185,129,.25); background: rgba(16,185,129,.04); color:#34d399; }
+  .chip.amber { border-color: rgba(245,158,11,.4); background: rgba(245,158,11,.08); color:#fcd34d; }
+  .chip.rose-dim { border-color: rgba(244,63,94,.25); background: rgba(244,63,94,.04); color:#fb7185; }
+  .chip.rose { border-color: rgba(244,63,94,.4); background: rgba(244,63,94,.1); color:#fda4af; }
+  .chip.zinc { border-color: var(--border); background: var(--panel-2); color: var(--text-dim); }
+
+  .controls { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; margin: 22px 0 16px; }
+  .filters { display:flex; gap:6px; flex-wrap:wrap; }
+  .fbtn {
+    background: var(--panel); color:var(--text-dim);
+    border:1px solid var(--border); border-radius:5px;
+    padding: 7px 12px; font-family:'JetBrains Mono', monospace;
+    font-size:11px; text-transform:uppercase; letter-spacing:.12em;
+    cursor:pointer; transition: all .15s;
+  }
+  .fbtn:hover { background: var(--border); color:var(--text); }
+  .fbtn.active { background:#fafafa; color:#09090b; font-weight:700; border-color:#fafafa; }
+
+  .status-line {
+    display:flex; align-items:center; gap:10px;
+    font-family:'JetBrains Mono', monospace; font-size:11px;
+    color:var(--text-faint);
+  }
+  .status-line .dot {
+    width:8px; height:8px; border-radius:999px; background:var(--text-faint);
+  }
+  .status-line.connected .dot { background:var(--emerald); box-shadow:0 0 8px var(--emerald-glow); }
+  .status-line.error .dot { background:var(--rose); }
+
+  /* CARDS */
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+  @media (max-width:480px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%);
+    border:1px solid var(--border);
+    border-radius: 10px; overflow: hidden;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .card.winning { border-color: rgba(16,185,129,.4); box-shadow: 0 0 0 1px rgba(16,185,129,.1), 0 8px 32px rgba(16,185,129,.06); }
+  .card.losing  { border-color: rgba(244,63,94,.4);  box-shadow: 0 0 0 1px rgba(244,63,94,.1), 0 8px 32px rgba(244,63,94,.06); }
+  .card.leading,.card.trailing,.card.tied { border-color: #3f3f46; }
+  .card.called  { border-color: rgba(56,189,248,.45); box-shadow: 0 0 0 1px rgba(56,189,248,.12), 0 8px 32px rgba(56,189,248,.08); }
+
+  .card-top {
+    display:flex; justify-content:space-between; align-items:center;
+    padding: 10px 16px; background: rgba(0,0,0,.3);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .ct-left { display:flex; gap:8px; align-items:baseline; }
+  .chamber { font-family:'JetBrains Mono',monospace; font-size:10px; text-transform:uppercase; color:var(--text-faint); letter-spacing:.18em; }
+  .district { font-family:'Bebas Neue',sans-serif; font-size:20px; }
+  .badge {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:3px 8px; border-radius:4px;
+    font-family:'JetBrains Mono',monospace; font-size:10px;
+    font-weight:700; letter-spacing:.18em; text-transform:uppercase;
+  }
+  .badge .bd { width:6px; height:6px; border-radius:999px; }
+  .badge.winning  { background:#10b981; color:#022c22; }
+  .badge.winning .bd, .badge.leading .bd { background:#a7f3d0; animation: pulse 1.5s ease-in-out infinite; }
+  .badge.leading  { background:rgba(16,185,129,.18); color:#86efac; border:1px solid rgba(16,185,129,.4); }
+  .badge.tied     { background:#f59e0b; color:#451a03; }
+  .badge.tied .bd { background:#fde68a; animation: pulse 1.5s ease-in-out infinite; }
+  .badge.trailing { background:rgba(244,63,94,.18); color:#fda4af; border:1px solid rgba(244,63,94,.4); }
+  .badge.trailing .bd, .badge.losing .bd { background:#fecaca; animation: pulse 1.5s ease-in-out infinite; }
+  .badge.losing   { background:#f43f5e; color:#3f0a14; }
+  .badge.pending  { background:var(--border); color:var(--text-dim); }
+  .badge.pending .bd { background:var(--text-faint); }
+  .badge.called   { background:#38bdf8; color:#082f49; }
+  .badge.called .bd { background:#bae6fd; }
+
+  .body { padding: 12px 16px; display:flex; flex-direction:column; gap:10px; }
+
+  .row { }
+  .row-head {
+    display:flex; justify-content:space-between; align-items:baseline;
+    gap:8px; margin-bottom: 5px;
+  }
+  .row-left { display:flex; align-items:center; gap:8px; min-width:0; }
+  .tag {
+    font-family:'JetBrains Mono',monospace; font-size:9px; font-weight:700;
+    letter-spacing:.18em; padding:2px 6px; border-radius:3px;
+  }
+  .tag.support { background: rgba(16,185,129,.2); color:#6ee7b7; border:1px solid rgba(16,185,129,.35); }
+  .tag.oppose  { background: rgba(244,63,94,.2);  color:#fda4af; border:1px solid rgba(244,63,94,.35); }
+  .cname { font-size:14px; color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cname.lead { color:var(--text); font-weight:600; }
+  .arrow { color: var(--amber); font-size:14px; }
+  .nums { font-family:'JetBrains Mono',monospace; white-space:nowrap; text-align:right; flex-shrink:0; }
+  .nums .v { font-size:14px; font-weight:700; }
+  .nums .v.dim { color:var(--text-dim); font-weight:400; }
+  .nums .p { font-size:11px; color:var(--text-faint); margin-left:6px; }
+
+  .bar { height:6px; background: rgba(255,255,255,.04); border-radius:99px; overflow:hidden; position:relative; }
+  .bar > i {
+    display:block; height:100%; border-radius:99px;
+    transition: width .8s cubic-bezier(.4,.0,.2,1);
+    background-size: 200% 100%;
+    animation: shimmer 3s linear infinite;
+  }
+  .bar.support > i { background: linear-gradient(90deg, #10b981 0%, #34d399 40%, #10b981 60%, #34d399 100%); }
+  .bar.oppose  > i { background: linear-gradient(90deg, #f43f5e 0%, #fb7185 40%, #f43f5e 60%, #fb7185 100%); }
+  @keyframes shimmer { 0%{background-position:0% 0;} 100%{background-position:-200% 0;} }
+
+  .no-opp { color:var(--text-faint); font-family:'JetBrains Mono',monospace; font-size:11px; padding-left:2px; display:flex; align-items:center; gap:6px; }
+
+  .card-foot {
+    padding: 8px 16px; border-top: 1px solid var(--border-soft);
+    background: rgba(0,0,0,.2);
+    display:flex; justify-content:space-between;
+    font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-dim);
+  }
+
+  .empty {
+    text-align:center; padding: 60px 20px;
+    color:var(--text-faint); font-family:'JetBrains Mono',monospace; font-size:13px;
+  }
+
+  footer {
+    margin-top: 48px; padding: 20px 0; border-top: 1px solid var(--border);
+    color:var(--text-faint); font-size:11px; font-family:'JetBrains Mono', monospace;
+  }
+  footer .row2 { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  footer a { color:var(--text-dim); text-decoration:none; }
+  footer a:hover { color:var(--text); }
+
+  /* Connection toast */
+  .toast {
+    position:fixed; bottom:18px; right:18px; z-index:50;
+    background: var(--panel); border:1px solid var(--border);
+    padding: 8px 14px; border-radius: 6px;
+    font-family:'JetBrains Mono', monospace; font-size:11px;
+    color: var(--text-dim);
+    display:flex; align-items:center; gap:8px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  }
+</style>
+</head>
+<body class="gridbg">
+
+<header>
+  <div class="wrap">
+    <div class="h-top">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="live-dot"></div>
+          <span class="mono" style="font-size:11px;color:#fb7185;letter-spacing:.22em;font-weight:700;">LIVE · WV PRIMARY · MAY 12, 2026</span>
+        </div>
+        <h1 class="display">RACE TRACKER</h1>
+        <div class="sub" id="subline">16 target races · WV House &amp; Senate · auto-refresh 30s</div>
+      </div>
+      <div>
+        <div class="clock" id="clock">--:--:--</div>
+        <div class="clock-sub" id="clockSub">Polls close 7:30 PM ET</div>
+      </div>
+    </div>
+
+    <div class="tally" id="tally"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="controls">
+    <div class="filters" id="filters">
+      <button class="fbtn active" data-f="all">All</button>
+      <button class="fbtn" data-f="contested">Contested</button>
+      <button class="fbtn" data-f="house">House</button>
+      <button class="fbtn" data-f="senate">Senate</button>
+      <button class="fbtn" data-f="live">Has results</button>
+      <button class="fbtn" data-f="called">Called</button>
+    </div>
+    <div class="status-line" id="status">
+      <div class="dot"></div>
+      <span id="statusText">Connecting…</span>
+      <span id="lastUpdate"></span>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none;">No races match that filter.</div>
+
+  <footer>
+    <div class="row2">
+      <div>Data: WV Secretary of State (Clarity Elections) · Updates every ~3 min</div>
+      <div>
+        <a href="https://sos.wv.gov/elections/Pages/HistElecResults.aspx" target="_blank" rel="noopener">SOS Results</a>  ·
+        <a href="https://www.wvgazettemail.com/elections/" target="_blank" rel="noopener">Gazette-Mail</a>  ·
+        <a href="https://www.wvmetronews.com/" target="_blank" rel="noopener">MetroNews</a>  ·
+        <a href="https://mountainstatespotlight.org/elections/" target="_blank" rel="noopener">Mountain State Spotlight</a>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+  // ============================================================
+  // CONFIG  --  Edit FIREBASE_URL to your project
+  // ============================================================
+  const FIREBASE_URL = "https://wv-tracker-default-rtdb.firebaseio.com";
+  const POLL_SECONDS = 30; // dashboard refresh interval
+
+  // Default races — overridden by Firebase payload
+  const DEFAULT_RACES = [
+    {id:"hd6",   chamber:"House",  district:"HD 6",  support:"Don DeWitt",                oppose:"Jeff Stephens"},
+    {id:"hd9",   chamber:"House",  district:"HD 9",  support:"Betsy Kelly",               oppose:null},
+    {id:"hd11",  chamber:"House",  district:"HD 11", support:"Andrew Borkowski",          oppose:null},
+    {id:"hd12",  chamber:"House",  district:"HD 12", support:"Charles Hartzog",           oppose:"Vernon Criss"},
+    {id:"hd13",  chamber:"House",  district:"HD 13", support:"Melissa McCrady",           oppose:"Scot Heckert"},
+    {id:"hd47",  chamber:"House",  district:"HD 47", support:"Mary Catherine Tuckwiller", oppose:null},
+    {id:"hd48",  chamber:"House",  district:"HD 48", support:"Gregory Watt",              oppose:null},
+    {id:"hd69",  chamber:"House",  district:"HD 69", support:"Danny Hamrick",             oppose:null},
+    {id:"hd72",  chamber:"House",  district:"HD 72", support:"Megan Krajewski",           oppose:"Clay Riley"},
+    {id:"hd74",  chamber:"House",  district:"HD 74", support:"Guy Ward",                  oppose:null},
+    {id:"hd87",  chamber:"House",  district:"HD 87", support:'Charles "Dutch" Staggs',    oppose:"Gary Howell"},
+    {id:"sd1",   chamber:"Senate", district:"SD 1",  support:"Laura Chapman",             oppose:"Joe Eddy"},
+    {id:"sd8",   chamber:"Senate", district:"SD 8",  support:"Kevan Bartlett",            oppose:null},
+    {id:"sd10",  chamber:"Senate", district:"SD 10", support:"Jonathan Comer",            oppose:"Vince Deeds"},
+    {id:"sd15",  chamber:"Senate", district:"SD 15", support:"Darren Thorne",             oppose:null},
+    {id:"sd17a", chamber:"Senate", district:"SD 17", support:"Chris Pritt",               oppose:"Tom Takubo"},
+    {id:"sd17b", chamber:"Senate", district:"SD 17", support:"Anne Charnock",             oppose:"Michael Jarrouj"},
+  ];
+
+  let currentFilter = "all";
+  let liveData = null;
+  let lastSuccessfulPoll = null;
+
+  // ============================================================
+  // Helpers
+  // ============================================================
+  function calcStatus(race, data) {
+    if (data?.called) return "called";
+    if (!data || data.support_votes == null) return "pending";
+    const s = +data.support_votes || 0;
+    const o = +data.oppose_votes || 0;
+    const t = +data.total_votes || (s + o);
+    if (t === 0) return "pending";
+    const sp = s / t, op = o / t;
+    if (race.oppose) {
+      if (s > o) return (sp - op) > 0.05 ? "winning" : "leading";
+      if (o > s) return (op - sp) > 0.05 ? "losing" : "trailing";
+      return "tied";
+    }
+    return sp > 0.5 ? "winning" : "leading";
+  }
+
+  const STATUS_LABEL = {
+    winning:"WINNING", leading:"LEADING", tied:"TIED",
+    trailing:"TRAILING", losing:"LOSING", pending:"AWAITING",
+    called:"CALLED",
+  };
+
+  function fmt(n) {
+    if (n == null || isNaN(n)) return "—";
+    return Number(n).toLocaleString();
+  }
+
+  function escapeHtml(s) {
+    if (s == null) return "";
+    return String(s).replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  // ============================================================
+  // Render
+  // ============================================================
+  function renderTally(races) {
+    const tally = { winning:0, leading:0, tied:0, trailing:0, losing:0, pending:0, called:0 };
+    DEFAULT_RACES.forEach(r => {
+      const d = (races && races[r.id]) || null;
+      const s = calcStatus(r, d);
+      tally[s] = (tally[s] || 0) + 1;
+    });
+    document.getElementById("tally").innerHTML = `
+      <div class="chip emerald"><div class="lab">Winning</div><div class="num">${tally.winning + tally.called}</div></div>
+      <div class="chip emerald-dim"><div class="lab">Leading</div><div class="num">${tally.leading}</div></div>
+      <div class="chip amber"><div class="lab">Tied</div><div class="num">${tally.tied}</div></div>
+      <div class="chip rose-dim"><div class="lab">Trailing</div><div class="num">${tally.trailing}</div></div>
+      <div class="chip rose"><div class="lab">Losing</div><div class="num">${tally.losing}</div></div>
+      <div class="chip zinc"><div class="lab">Awaiting</div><div class="num">${tally.pending}</div></div>
+    `;
+  }
+
+  function renderCards(races) {
+    const filterFn = r => {
+      const d = (races && races[r.id]) || null;
+      const s = calcStatus(r, d);
+      if (currentFilter === "all") return true;
+      if (currentFilter === "house") return r.chamber === "House";
+      if (currentFilter === "senate") return r.chamber === "Senate";
+      if (currentFilter === "contested") return r.oppose != null;
+      if (currentFilter === "live") return d && d.support_votes != null;
+      if (currentFilter === "called") return s === "called";
+      return true;
+    };
+
+    const filtered = DEFAULT_RACES.filter(filterFn);
+    const grid = document.getElementById("grid");
+    const empty = document.getElementById("empty");
+
+    if (!filtered.length) {
+      grid.innerHTML = "";
+      empty.style.display = "block";
+      return;
+    }
+    empty.style.display = "none";
+
+    grid.innerHTML = filtered.map(r => {
+      const d = (races && races[r.id]) || {};
+      const s = calcStatus(r, d);
+      const sv = +d.support_votes || 0;
+      const ov = +d.oppose_votes || 0;
+      const tot = +d.total_votes || (sv + ov);
+      const rep = d.reporting;
+      const sPct = tot > 0 ? (sv / tot * 100) : 0;
+      const oPct = tot > 0 ? (ov / tot * 100) : 0;
+      const sLead = tot > 0 && sv >= ov;
+      const oLead = tot > 0 && ov > sv;
+
+      const opposeRow = r.oppose ? `
+        <div class="row">
+          <div class="row-head">
+            <div class="row-left">
+              <span class="tag oppose">OPPOSE</span>
+              <span class="cname ${oLead ? 'lead' : ''}">${escapeHtml(r.oppose)}${oLead && ov>0 ? ' <span class="arrow">▲</span>' : ''}</span>
+            </div>
+            <div class="nums">
+              <span class="v ${oLead ? '' : 'dim'}">${fmt(ov)}</span>
+              <span class="p">${oPct.toFixed(1)}%</span>
+            </div>
+          </div>
+          <div class="bar oppose"><i style="width:${Math.min(oPct,100)}%;"></i></div>
+        </div>` : `
+        <div class="no-opp">○ no targeted opponent</div>`;
+
+      return `
+        <div class="card ${s}">
+          <div class="card-top">
+            <div class="ct-left">
+              <span class="chamber">${escapeHtml(r.chamber)}</span>
+              <span class="district">${escapeHtml(r.district)}</span>
+            </div>
+            <div class="badge ${s}"><div class="bd"></div>${STATUS_LABEL[s]}</div>
+          </div>
+          <div class="body">
+            <div class="row">
+              <div class="row-head">
+                <div class="row-left">
+                  <span class="tag support">SUPPORT</span>
+                  <span class="cname ${sLead ? 'lead' : ''}">${escapeHtml(r.support)}${sLead && sv>0 ? ' <span class="arrow">▲</span>' : ''}</span>
+                </div>
+                <div class="nums">
+                  <span class="v ${sLead ? '' : 'dim'}">${fmt(sv)}</span>
+                  <span class="p">${sPct.toFixed(1)}%</span>
+                </div>
+              </div>
+              <div class="bar support"><i style="width:${Math.min(sPct,100)}%;"></i></div>
+            </div>
+            ${opposeRow}
+          </div>
+          <div class="card-foot">
+            <div>Total: <span style="color:#fff;font-weight:700;">${fmt(tot)}</span></div>
+            <div>${rep != null ? `Reporting: <span style="color:#fff;font-weight:700;">${rep}%</span>` : '—'}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function render() {
+    const races = liveData?.races || {};
+    renderTally(races);
+    renderCards(races);
+  }
+
+  // ============================================================
+  // Polling
+  // ============================================================
+  async function poll() {
+    const status = document.getElementById("status");
+    const statusText = document.getElementById("statusText");
+    const lastUpd = document.getElementById("lastUpdate");
+
+    if (FIREBASE_URL.includes("YOUR-PROJECT")) {
+      status.className = "status-line error";
+      statusText.textContent = "Set FIREBASE_URL in dashboard.html";
+      return;
+    }
+
+    try {
+      const resp = await fetch(`${FIREBASE_URL}/live.json?_=${Date.now()}`, {cache:"no-store"});
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      liveData = data || {};
+      lastSuccessfulPoll = new Date();
+      status.className = "status-line connected";
+      statusText.textContent = "Connected";
+      const updIso = liveData?.meta?.updated_at;
+      if (updIso) {
+        const dt = new Date(updIso);
+        lastUpd.textContent = " · feed " + dt.toLocaleTimeString([], {hour12:false});
+      }
+      render();
+    } catch (err) {
+      status.className = "status-line error";
+      statusText.textContent = "Connection error";
+      lastUpd.textContent = lastSuccessfulPoll ? ` · last ok ${lastSuccessfulPoll.toLocaleTimeString([], {hour12:false})}` : "";
+      console.error(err);
+    }
+  }
+
+  // ============================================================
+  // Setup
+  // ============================================================
+  document.getElementById("filters").addEventListener("click", (e) => {
+    const b = e.target.closest(".fbtn");
+    if (!b) return;
+    document.querySelectorAll(".fbtn").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    currentFilter = b.dataset.f;
+    render();
+  });
+
+  function tickClock() {
+    const now = new Date();
+    document.getElementById("clock").textContent = now.toLocaleTimeString([], {hour12:false});
+    const close = new Date(now.getFullYear(), 4, 12, 19, 30); // May 12 7:30 PM local
+    const sub = document.getElementById("clockSub");
+    if (now >= close) {
+      sub.textContent = "Polls closed · counting";
+      sub.style.color = "#fcd34d";
+    }
+  }
+  setInterval(tickClock, 1000);
+  tickClock();
+
+  // Initial render with empty data so the UI doesn't look broken
+  render();
+  poll();
+  setInterval(poll, POLL_SECONDS * 1000);
+</script>
+
+</body>
+</html>

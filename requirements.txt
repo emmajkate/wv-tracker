@@ -1,0 +1,2 @@
+# scraper.py uses Python stdlib only — no installs needed.
+# This file exists because Render's pip step requires it.
